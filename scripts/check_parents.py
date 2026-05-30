@@ -8,15 +8,20 @@ from pymilvus import MilvusClient
 import os
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'rag_personal', 'milvus_lite', 'mydb.db')
+COLLECTION = "child_chunks"
 client = MilvusClient(DB_PATH)
-client.load_collection("child_chunks")
+client.load_collection(COLLECTION)
+
+# 先获取集合总行数，动态设置 limit
+stats = client.get_collection_stats(COLLECTION)
+total_rows = stats["row_count"]
 
 # 查询所有 parent_id 和 chapter_title
 results = client.query(
-    collection_name="child_chunks",
+    collection_name=COLLECTION,
     filter='',
     output_fields=["parent_id", "chapter_title"],
-    limit=1957,
+    limit=total_rows,
 )
 
 # 统计去重
@@ -32,4 +37,4 @@ print("\n前10个 parent_id:")
 for i, (pid, title) in enumerate(list(parent_map.items())[:10]):
     print(f"  {i+1}. {pid} -> {title}")
 
-client.release_collection("child_chunks")
+client.release_collection(COLLECTION)

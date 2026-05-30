@@ -23,9 +23,22 @@ def extract_book_name(file_path: str) -> str:
 
 
 def load_txt(file_path: str) -> str:
-    """读取TXT文件（自动处理UTF-8 BOM）"""
-    with open(file_path, "r", encoding="utf-8-sig") as f:
-        return f.read()
+    """读取TXT文件（自动处理UTF-8 BOM）
+
+    参数:
+        file_path: 文件路径
+
+    异常:
+        FileNotFoundError: 文件不存在
+        UnicodeDecodeError: 文件编码非 UTF-8
+    """
+    try:
+        with open(file_path, "r", encoding="utf-8-sig") as f:
+            return f.read()
+    except FileNotFoundError:
+        raise FileNotFoundError(f"文件不存在: {file_path}")
+    except UnicodeDecodeError:
+        raise UnicodeDecodeError(f"文件编码错误（需 UTF-8）: {file_path}")
 
 
 def extract_body(full_text: str) -> str:

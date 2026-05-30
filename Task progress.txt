@@ -14,6 +14,12 @@ store.py 拆分 create_collection 与 create_index:
 已完成
 射雕英雄传导入 Milvus (1957 子块, 8bit 量化):
 已完成
+
 父块存放json:
 已完成
+文件为parent_map.json
+地址为D:\path\program\RAG_PERSONAL\parent_map.json
+
+git上传到本地:
+
 

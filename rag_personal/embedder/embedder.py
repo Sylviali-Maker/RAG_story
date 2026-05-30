@@ -33,15 +33,27 @@ class Embedder:
             device: 运行设备，默认 cpu
             use_fp16: 是否使用半精度
             bits: 量化位数（8 或 16），8bit 可显著降低内存占用
+
+        异常:
+            FileNotFoundError: 模型路径不存在
+            RuntimeError: 模型加载失败
         """
         if model_name is None:
             model_name = _DEFAULT_MODEL_PATH
-        self.model = BGEM3FlagModel(
-            model_name,
-            device=device,
-            use_fp16=use_fp16,
-            bits=bits,
-        )
+
+        # 检查模型路径是否存在
+        if not os.path.exists(model_name):
+            raise FileNotFoundError(f"模型路径不存在: {model_name}")
+
+        try:
+            self.model = BGEM3FlagModel(
+                model_name,
+                device=device,
+                use_fp16=use_fp16,
+                bits=bits,
+            )
+        except Exception as e:
+            raise RuntimeError(f"模型加载失败: {e}")
 
     def encode(
         self,
@@ -59,6 +71,10 @@ class Embedder:
         返回:
             numpy 数组，形状为 (文本数量, 向量维度)
         """
+        # 空列表直接返回空数组
+        if not texts:
+            return np.empty((0, 0), dtype=np.float32)
+
         all_vecs = []
         total = len(texts)
         for i in range(0, total, batch_size):

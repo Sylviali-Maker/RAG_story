@@ -38,6 +38,17 @@ def _split_long_paragraph(paragraph: str) -> List[str]:
             current = sentence
         else:
             current += sentence
+
+    # 检查是否有无标点尾句被遗漏
+    matched_len = sum(len(s) for s in sentences)
+    if matched_len < len(paragraph):
+        tail = paragraph[matched_len:]
+        if len(current) + len(tail) > _MAX_CHUNK_SIZE and current:
+            chunks.append(current)
+            chunks.append(tail)
+        else:
+            current += tail
+
     if current:
         chunks.append(current)
     return chunks

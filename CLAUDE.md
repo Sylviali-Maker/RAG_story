@@ -5,7 +5,7 @@ A personal RAG (Retrieval-Augmented Generation) knowledge-base Q&A system.
 ## Communication
 
 - All conversations with the user should be in Chinese (中文)
--每次执行完,在Task progress.txt中更新任务和任务状态
+-每次执行完,在Task progress.txt中更新任务和任务状态(详细一点)
 - 每次任务前，必须跟用户详细确认：会影响哪些数据/文件、是否会丢失已有数据、时间代价、是否有更好的替代方案。不确认不执行。
 
 ## Code Conventions

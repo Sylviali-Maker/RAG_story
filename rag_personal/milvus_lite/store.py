@@ -20,17 +20,24 @@ def create_collection(
     client: MilvusClient,
     collection_name: str = DEFAULT_COLLECTION,
     dim: int = VECTOR_DIM,
+    drop_if_exists: bool = False,
 ) -> None:
-    """创建集合（如已存在则先删除），不创建索引
+    """创建集合，不创建索引
 
     参数:
         client: Milvus 客户端
         collection_name: 集合名称
         dim: 向量维度
+        drop_if_exists: 集合已存在时是否删除重建（默认 False，不删除）
     """
-    # 如已存在则删除
+    # 如已存在，根据参数决定是否删除
     if client.has_collection(collection_name):
-        client.drop_collection(collection_name)
+        if drop_if_exists:
+            logger.warning(f"集合 '{collection_name}' 已存在，正在删除重建...")
+            client.drop_collection(collection_name)
+        else:
+            logger.info(f"集合 '{collection_name}' 已存在，跳过创建")
+            return
 
     # 定义 schema
     schema = client.create_schema()
@@ -93,7 +100,15 @@ def insert_chunks(
 
     返回:
         插入的总记录数
+
+    异常:
+        ValueError: 子块数量与向量数量不匹配
     """
+    if len(child_chunks) != len(embeddings):
+        raise ValueError(
+            f"子块数量({len(child_chunks)})与向量数量({len(embeddings)})不匹配"
+        )
+
     total = 0
     for i in range(0, len(child_chunks), batch_size):
         batch_chunks = child_chunks[i:i + batch_size]
@@ -102,18 +117,26 @@ def insert_chunks(
         # 组装数据
         data = []
         for chunk, emb in zip(batch_chunks, batch_embeddings):
+            truncated_text = chunk.text[:2048]
+            if len(chunk.text) > 2048:
+                logger.warning(f"  子块 {chunk.id} 文本已截断: {len(chunk.text)} -> 2048 字符")
             data.append({
                 "id": chunk.id,
                 "book_id": chunk.book_id,
                 "parent_id": chunk.parent_id,
                 "chapter_title": chunk.chapter_title,
-                "text": chunk.text[:2048],  # 截断超长文本
+                "text": truncated_text,
                 "chunk_index": chunk.chunk_index,
                 "embedding": emb.tolist(),
             })
 
-        result = client.insert(collection_name, data)
-        total += result["insert_count"]
+        try:
+            result = client.insert(collection_name, data)
+            total += result["insert_count"]
+        except Exception as e:
+            logger.error(f"  插入批次 {i // batch_size + 1} 失败: {e}")
+            raise
+
         done = min(i + batch_size, len(child_chunks))
         logger.info(f"  入库进度: {done}/{len(child_chunks)} ({done * 100 // len(child_chunks)}%)")
 
@@ -136,13 +159,19 @@ def search(
 
     返回:
         检索结果列表，每项包含 text、chapter_title、book_id、score
+
+    异常:
+        RuntimeError: 集合未加载或查询失败
     """
-    results = client.search(
-        collection_name=collection_name,
-        data=[query_vector],
-        limit=top_k,
-        output_fields=["text", "chapter_title", "book_id", "parent_id", "chunk_index"],
-    )
+    try:
+        results = client.search(
+            collection_name=collection_name,
+            data=[query_vector],
+            limit=top_k,
+            output_fields=["text", "chapter_title", "book_id", "parent_id", "chunk_index"],
+        )
+    except Exception as e:
+        raise RuntimeError(f"向量检索失败（集合: {collection_name}）: {e}")
 
     hits = []
     for hit in results[0]:
