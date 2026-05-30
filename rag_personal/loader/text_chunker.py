@@ -7,8 +7,8 @@ from .models import ParentChunk, ChildChunk
 
 
 # 分块参数
-_MAX_CHUNK_SIZE = 1000  # 单个子块最大字符数
-_OVERLAP_SIZE = 150     # 块间重叠字符数
+_MAX_CHUNK_SIZE = 600   # 单个子块最大字符数
+_OVERLAP_SIZE = 100     # 块间重叠字符数
 
 # 句子边界正则
 _SENTENCE_PATTERN = re.compile(r'[^。！？…]*[。！？…]+')

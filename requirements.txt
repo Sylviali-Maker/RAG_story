@@ -1,0 +1,2 @@
+FlagEmbedding
+torch>=2.6

@@ -1,0 +1,69 @@
+Bug 修正记录
+=============
+
+2026-05-30  问题：添加 parent_content 字段时错误地重新向量化
+----------------------------------------------------------
+
+问题描述:
+    Milvus 中已有 1957 条子块记录（含向量），需要在 schema 中新增 parent_content 字段。
+    我直接运行了 import_to_milvus.py，导致全部 1957 个子块重新向量化（耗时约 3 小时），
+    而向量本身完全不变，只缺 parent_content 字段。
+
+为什么会失误:
+    1. 惯性思维：改了 schema 后习惯性走完整导入流程，没有分析哪些步骤是必要的
+    2. 没有区分"新增字段"和"数据重建"两种场景
+    3. create_collection 会删除旧集合重建，我直接调用了它，没有考虑增量更新
+
+正确做法:
+    - 向量已存在时，只更新需要补充的字段（upsert + 保留原有 embedding）
+    - 只有在子块切分逻辑变更或向量模型变更时，才需要重新向量化
+
+以后怎么避免:
+    1. 改 schema 前先评估：需要重新计算向量吗？大多数情况下不需要
+    2. 优先考虑"增量更新"脚本，而非"重建导入"
+    3. 涉及数据重建的操作前，明确告知用户代价（时间/数据量），征求确认
+
+2026-05-30  问题：尝试用 upsert 更新不存在的字段，未考虑 Milvus schema 限制
+------------------------------------------------------------------
+
+问题描述:
+    第一次重新向量化被叫停后，我写了一个 update_parent_content.py 脚本，
+    试图用 upsert 给已有记录补充 parent_content 字段。
+    但运行时报错："Attempt to insert an unexpected field `parent_content` to collection
+    without enabling dynamic field"——因为集合的 schema 中没有这个字段。
+
+为什么会失误:
+    1. 没有搞清楚 Milvus 的约束：不支持给已有集合添加新字段，upsert 也不能突破这个限制
+    2. 第一次 create_collection 已经用新 schema 重建了集合（含 parent_content），
+       但此时数据只导入了 64/1957 条就被停了，集合状态不一致
+    3. 应该在动手前调研 Milvus 的 schema 变更能力，而不是写完代码才发现报错
+
+正确做法:
+    - 新增字段前，先确认目标系统是否支持 schema 变更
+    - 如果不支持，要么重建（告知代价），要么换方案（不存这个字段）
+
+以后怎么避免:
+    1. 涉及数据库 schema 变更时，先调研目标系统的约束
+    2. 不要假设 upsert/insert 能自动处理 schema 变更
+    3. 写脚本前先用小数据测试可行性
+
+2026-05-30  问题：drop_collection 后数据意外通过 WAL 回放恢复
+-----------------------------------------------------------
+
+问题描述:
+    第二次运行 import_to_milvus.py（加 parent_content 字段）时，create_collection
+    调用了 drop_collection 清空了 child_chunks 集合，manifest.json 被重置
+    （data_files 为空）。但 WAL 文件（wal_data_000001.arrow, 11MB）未被删除。
+    后来 load_collection 时触发 WAL 回放，自动从 WAL 重建了 parquet 文件，
+    1957 条数据意外恢复。
+
+为什么会发生:
+    1. Milvus Lite 的 drop_collection 只清除了 manifest 元数据，未清理 WAL 文件
+    2. load_collection 会检查 WAL 并回放未合并的操作，重建数据文件
+    3. 这是 Milvus Lite 的内部机制，不可依赖
+
+重要教训:
+    1. 绝对不能依赖 WAL 回放来恢复数据——这是不确定的行为，随时可能失效
+    2. 涉及 drop_collection / create_collection 操作前，必须先备份数据
+    3. 备份方式：直接复制整个 mydb.db 目录即可
+    4. 正确流程：备份 → 操作 → 验证 → 再删除备份
