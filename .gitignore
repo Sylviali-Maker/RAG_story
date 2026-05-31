@@ -4,3 +4,4 @@ __pycache__/
 .claude/
 models/
 logs/
+config.json

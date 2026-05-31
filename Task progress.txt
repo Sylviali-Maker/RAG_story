@@ -14,12 +14,28 @@ store.py 拆分 create_collection 与 create_index:
 已完成
 射雕英雄传导入 Milvus (1957 子块, 8bit 量化):
 已完成
-
 父块存放json:
 已完成
-文件为parent_map.json
-地址为D:\path\program\RAG_PERSONAL\parent_map.json
-
+生成 parent_map.json (40 条 parent_id → {title, content}):
+已完成
 git上传到本地:
-
-
+已完成
+健壮离线数据库(代码质量修复):
+已完成
+RAG在线查询流程(retrieve模块):
+已完成
+  - reranker.py: bge-reranker-v2-m3 重排模型加载与推理
+  - pipeline.py: 向量化→检索→Rerank→查父块 四步流水线
+  - llm.py: 百炼 API 调用(qwen-max)，从 config.json 读取配置
+  - __init__.py: query_rag() 一站式入口
+  - chat.py: 命令行问答交互接口
+  - 端到端测试通过（检索+Rerank+LLM 生成回答）
+RAG评估系统:
+已完成
+  - retrieval_eval.py: 检索层评估（召回率、精确率、F1）
+  - generation_eval.py: 生成层评估（准确性、完整性、通顺度、幻觉检测，LLM评判）
+  - match_eval.py: 匹配度评估（相关性、冗余度、简洁度，LLM评判）
+  - runner.py: 三层评估串联运行器
+  - run_eval.py: 命令行评估入口
+  - eval_dataset.json: 评估数据集（5条测试用例）
+  - 已知问题: eval_dataset.json 中的 expected_parent_ids 需替换为真实UUID

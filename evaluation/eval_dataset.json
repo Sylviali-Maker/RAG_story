@@ -1,0 +1,27 @@
+[
+  {
+    "query": "郭靖的武功是什么？",
+    "expected_parent_ids": ["f1c8d5d0-8697-43cf-b47c-be3c98e1d99b", "e0a873a6-d55a-4727-968d-f511674d02a5"],
+    "expected_keywords": ["降龙十八掌", "左右互搏", "全真内功"]
+  },
+  {
+    "query": "黄蓉是谁？",
+    "expected_parent_ids": ["01470507-26ac-4ae7-b588-2488b7293f35", "f432f97a-6b41-4555-93ed-c881900df7f7"],
+    "expected_keywords": ["黄药师", "桃花岛", "聪明"]
+  },
+  {
+    "query": "东邪西毒南帝北丐分别是谁？",
+    "expected_parent_ids": ["c10f47d7-49fd-4a73-a4f7-6dba740238eb", "e0a873a6-d55a-4727-968d-f511674d02a5"],
+    "expected_keywords": ["黄药师", "欧阳锋", "段智兴", "洪七公"]
+  },
+  {
+    "query": "杨过和小龙女的故事发生在哪？",
+    "expected_parent_ids": [],
+    "expected_keywords": []
+  },
+  {
+    "query": "江南七怪都有谁？",
+    "expected_parent_ids": ["01470507-26ac-4ae7-b588-2488b7293f35"],
+    "expected_keywords": ["柯镇恶", "朱聪", "韩宝驹", "南希仁", "张阿生", "全金发", "韩小莹"]
+  }
+]
